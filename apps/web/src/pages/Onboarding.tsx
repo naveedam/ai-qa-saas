@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/utils';
 
 export function Onboarding() {
-  const { current, loading, setCurrentId } = useOrg();
+  const { current, loading, error: loadError, setCurrentId } = useOrg();
   const qc = useQueryClient();
   const nav = useNavigate();
   const [name, setName] = useState('');
@@ -21,6 +21,7 @@ export function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!loading && current) return <Navigate to="/" replace />;
+  const blocked = loadError ? `Could not check for an existing workspace (${loadError.message}). Creating another may duplicate it.` : null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,8 +56,8 @@ export function Onboarding() {
         <Field label="Active client projects">
           <Input type="number" min={0} max={1000} value={projects} onChange={(e) => setProjects(Number(e.target.value))} />
         </Field>
-        {error && <Alert>{error}</Alert>}
-        <Button className="w-full" disabled={busy}>{busy ? 'Creating workspace…' : 'Create workspace'}</Button>
+        {(error ?? blocked) && <Alert>{error ?? blocked}</Alert>}
+        <Button className="w-full" disabled={busy || Boolean(loadError)}>{busy ? 'Creating workspace…' : 'Create workspace'}</Button>
       </form>
     </AuthShell>
   );

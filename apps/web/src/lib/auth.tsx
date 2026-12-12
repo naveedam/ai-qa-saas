@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export interface Membership { organization: OrganizationRow; role: OrgRole }
 interface OrgState {
   profile: UserRow | null; memberships: Membership[]; current: Membership | null;
-  setCurrentId: (id: string) => void; loading: boolean;
+  setCurrentId: (id: string) => void; loading: boolean; error: Error | null; refetch: () => void;
 }
 const OrgCtx = createContext<OrgState | null>(null);
 export const useOrg = () => {
@@ -70,7 +70,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
   const current = memberships.find((m) => m.organization.id === selected) ?? memberships[0] ?? null;
   const setCurrentId = (id: string) => { localStorage.setItem(KEY, id); setSelected(id); };
   return (
-    <OrgCtx.Provider value={{ profile: q.data?.profile ?? null, memberships, current, setCurrentId, loading: q.isLoading }}>
+    <OrgCtx.Provider value={{ profile: q.data?.profile ?? null, memberships, current, setCurrentId, loading: q.isLoading, error: q.error as Error | null, refetch: () => void q.refetch() }}>
       {children}
     </OrgCtx.Provider>
   );

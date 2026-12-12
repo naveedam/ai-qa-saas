@@ -21,8 +21,17 @@ export function RequireAuth() {
 }
 
 export function RequireOrg() {
-  const { current, loading } = useOrg();
+  const { current, loading, error, refetch } = useOrg();
   if (loading) return <Spinner />;
+  if (error) {
+    return (
+      <div className="mx-auto max-w-lg space-y-3 p-10">
+        <h1 className="text-xl font-semibold">Couldn't load your workspace</h1>
+        <p className="rounded-md border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{error.message}</p>
+        <button className="rounded-md border border-border px-4 py-2 text-sm" onClick={refetch}>Try again</button>
+      </div>
+    );
+  }
   if (!current) return <Navigate to="/onboarding" replace />;
   return <Layout />;
 }
