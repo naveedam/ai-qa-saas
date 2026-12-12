@@ -21,8 +21,11 @@ export const config = {
     maxResponseBytes: num('MAX_RESPONSE_BYTES', 15 * 1024 * 1024),
   },
   llm: {
-    /** Optional. Without a key the deterministic generator is used. */
+    /** Optional. 'anthropic' or 'gemini'. Defaults to whichever key is set (Anthropic first). No key = built-in checks only. */
+    provider: (process.env.LLM_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.GEMINI_API_KEY ? 'gemini' : 'none')) as 'anthropic' | 'gemini' | 'none',
     anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
-    model: process.env.LLM_MODEL ?? 'claude-sonnet-5-5',
+    geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+    /** Model id for the chosen provider. */
+    model: process.env.LLM_MODEL ?? '',
   },
 };

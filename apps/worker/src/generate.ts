@@ -76,21 +76,14 @@ Reply with JSON only: {"tests":[{"title","description","expected_outcome","sever
 
 /** Optional AI-generated functional tests (navigation, forms, key flows). Returns [] without an API key. */
 export async function aiTests(pages: DiscoveredPage[], instructions?: string): Promise<PlannedTest[]> {
-  if (!config.llm.anthropicApiKey) return [];
+  if (config.llm.provider === 'none') return [];
   const summary = pages.slice(0, 12).map((p) => ({
     path: p.path, title: p.title, headings: p.headings, forms: p.forms, elements: p.elements.slice(0, 25),
   }));
   const user = `Application pages (discovered by a crawler):\n${JSON.stringify(summary).slice(0, 60_000)}\n\n` +
     (instructions ? `Agency instructions: ${instructions.slice(0, 2000)}\n\n` : '') +
     'Write up to 12 functional tests covering the most important user flows. Do not duplicate simple "page loads" checks.';
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': config.llm.anthropicApiKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: config.llm.model, max_tokens: 8000, system: SYSTEM, messages: [{ role: 'user', content: user }] }),
-  });
-  if (!res.ok) throw new Error(`LLM request failed: HTTP ${res.status}`);
-  const body = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
-  const text = body.content?.find((c) => c.type === 'text')?.text ?? '';
+  const text = await complete(SYSTEM, user);
   const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
   const parsed = generatedTestListSchema.safeParse(JSON.parse(json));
   if (!parsed.success) throw new Error('LLM output failed validation');
@@ -99,6 +92,35 @@ export async function aiTests(pages: DiscoveredPage[], instructions?: string): P
     const path = first && first.action === 'goto' ? first.path : '/';
     return { ...t, key: `ai:${slug(t.title)}`, pagePath: path };
   });
+}
+
+/** Provider abstraction: returns the model's text reply. Output is always zod-validated by the caller. */
+async function complete(system: string, user: string): Promise<string> {
+  if (config.llm.provider === 'gemini') {
+    if (!config.llm.geminiApiKey) throw new Error('GEMINI_API_KEY is not set');
+    const model = config.llm.model || 'gemini-2.5-flash';
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': config.llm.geminiApiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8000 },
+      }),
+    });
+    if (!res.ok) throw new Error(`Gemini request failed: HTTP ${res.status}`);
+    const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    return body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+  }
+  if (!config.llm.anthropicApiKey) throw new Error('ANTHROPIC_API_KEY is not set');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': config.llm.anthropicApiKey, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: config.llm.model || 'claude-sonnet-5-5', max_tokens: 8000, system, messages: [{ role: 'user', content: user }] }),
+  });
+  if (!res.ok) throw new Error(`Anthropic request failed: HTTP ${res.status}`);
+  const body = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
+  return body.content?.find((c) => c.type === 'text')?.text ?? '';
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
