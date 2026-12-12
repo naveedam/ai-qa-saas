@@ -1,6 +1,6 @@
 # QA Pilot worker: Node + Playwright Chromium. Build from the repo root:
 #   docker build -f apps/worker/Dockerfile -t qa-pilot-worker .
-FROM mcr.microsoft.com/playwright:v1.49.1-noble
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared packages/shared
