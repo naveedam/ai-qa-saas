@@ -33,6 +33,7 @@ Apply the migrations (in order) in the Supabase SQL editor, or with the Supabase
 
 1. `supabase/migrations/20260101000000_core_schema.sql`
 2. `supabase/migrations/20260101000100_rls_and_rpc.sql`
+3. `supabase/migrations/20260101000200_grants.sql` (explicit table privileges; required, Supabase projects do not always auto-grant)
 
 In Supabase → Authentication → URL Configuration, set the Site URL (e.g. `http://localhost:5173`) and add `<site>/reset-password` to redirect URLs. For quick local testing you may disable "Confirm email".
 
