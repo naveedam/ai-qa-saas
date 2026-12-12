@@ -11,6 +11,11 @@ export const config = {
   allowPrivateNetworks: process.env.ALLOW_PRIVATE_NETWORKS === 'true',
   chromiumPath: process.env.CHROMIUM_PATH || undefined,
   pollIntervalMs: num('POLL_INTERVAL_MS', 3000),
+  /** Drain the queue, then exit (for GitHub Actions / cron). Waits up to idleExitMs for late jobs before exiting. */
+  runOnce: process.env.RUN_ONCE === 'true',
+  idleExitMs: num('IDLE_EXIT_MS', 60_000),
+  /** Hide client URLs in logs (e.g. when CI logs may be visible to others). */
+  quietLogs: process.env.QUIET_LOGS === 'true',
   limits: {
     maxPages: num('MAX_PAGES', 15),
     maxTestsPerRun: num('MAX_TESTS_PER_RUN', 40),

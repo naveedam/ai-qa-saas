@@ -8,6 +8,15 @@
 ## Database (Supabase)
 Apply migrations in `supabase/migrations` in filename order. Never run `mock_auth.sql` on Supabase.
 
+## Worker: free option on GitHub Actions
+`.github/workflows/worker.yml` runs the worker in run-once mode: it drains the queue, then exits.
+1. Repo → Settings → Secrets and variables → Actions → add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`).
+2. Apply `supabase/migrations/20260202000000_worker_dispatch.sql`.
+3. Create a fine-grained GitHub token (this repo only, Contents: Read and write). In Supabase → Integrations → Vault add
+   secrets `github_dispatch_token` (the token) and `github_dispatch_repo` (`owner/repo`). Supabase then starts the worker
+   as soon as a run is requested. Without them, a sweep every 6 hours still picks up queued runs.
+Runs start roughly 1–2 minutes after the request (runner start + Chromium install). Logs hide client URLs (`QUIET_LOGS`).
+
 ## Worker (Phase 2)
 The worker runs the browser tests. Deploy it separately from Vercel (Fly.io, Railway, Render or a small VPS with about 2 GB RAM).
 

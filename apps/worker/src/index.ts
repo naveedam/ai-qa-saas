@@ -3,6 +3,13 @@ import { db } from './db';
 import { closeBrowser } from './browser';
 import { processRun, processVerification } from './jobs';
 
+if (config.quietLogs) {
+  const scrub = (a: unknown) => (typeof a === 'string' ? a.replace(/https?:\/\/[^\s)'"]+/g, '[url]') : a);
+  for (const level of ['log', 'warn', 'error'] as const) {
+    const orig = console[level].bind(console);
+    console[level] = (...args: unknown[]) => orig(...args.map(scrub));
+  }
+}
 if (config.allowPrivateNetworks) console.warn('⚠ ALLOW_PRIVATE_NETWORKS=true — SSRF protection is OFF. Development only.');
 
 let stopping = false;
@@ -22,11 +29,14 @@ async function tick(): Promise<boolean> {
   return Boolean(run || v.data?.length);
 }
 
-console.log('QA Pilot worker started');
+console.log(`QA Pilot worker started${config.runOnce ? ' (run-once mode)' : ''}`);
+let idleSince = Date.now();
 while (!stopping) {
   let didWork = false;
   try { didWork = await tick(); } catch (e) { console.error(e instanceof Error ? e.message : e); }
-  if (!didWork) await new Promise((res) => setTimeout(res, config.pollIntervalMs));
+  if (didWork) { idleSince = Date.now(); continue; }
+  if (config.runOnce && Date.now() - idleSince >= config.idleExitMs) { console.log('Queue empty, exiting'); break; }
+  await new Promise((res) => setTimeout(res, config.pollIntervalMs));
 }
 await closeBrowser();
 process.exit(0);
