@@ -11,7 +11,16 @@ export const formatDateTime = (iso: string) =>
 
 export function errorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : 'Something went wrong';
-  if (raw.includes('plan_limit_reached')) return raw.replace(/^.*plan_limit_reached: /, 'Plan limit reached: ') + '. Upgrade to add more.';
+  if (raw.includes('plan_limit_reached')) return raw.replace(/^.*plan_limit_reached: /, 'Plan limit reached: ') + '. Upgrade for more.';
+  if (raw.includes('run_in_progress')) return 'A run is already queued or running for this project. Wait for it to finish.';
+  if (raw.includes('environment_unverified')) return 'Verify ownership of this production URL before scanning it.';
   if (raw.includes('workspace_limit_reached')) return 'You have reached the workspace limit for one account.';
   return raw;
 }
+
+export const runTone = (s: string) =>
+  s === 'completed' ? 'success' as const : s === 'failed' ? 'danger' as const : s === 'running' || s === 'queued' ? 'primary' as const : 'neutral' as const;
+export const resultTone = (s: string) =>
+  s === 'passed' ? 'success' as const : s === 'failed' ? 'danger' as const : s === 'blocked' ? 'warning' as const : 'neutral' as const;
+export const severityTone = (s: string) =>
+  s === 'critical' || s === 'high' ? 'danger' as const : s === 'medium' ? 'warning' as const : 'neutral' as const;

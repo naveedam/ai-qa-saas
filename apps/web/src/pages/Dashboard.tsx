@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Play } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Spinner } from '../components/ui';
 import { useCurrent } from '../lib/auth';
@@ -17,6 +17,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
 
 export function Dashboard() {
   const { org } = useCurrent();
+  const nav = useNavigate();
   const stats = useQuery({
     queryKey: ['dashboard', org.id],
     queryFn: async () => { const { data, error } = await supabase.rpc('dashboard_stats', { p_org: org.id }); if (error) throw error; return data; },
@@ -37,8 +38,9 @@ export function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-semibold">Dashboard</h1><p className="text-sm text-muted-foreground">{org.name}</p></div>
         <div className="text-right">
-          <Button size="lg" disabled title="Browser test execution ships in Phase 2"><Play className="h-4 w-4" /> Run a QA Check</Button>
-          <p className="mt-1 text-xs text-muted-foreground">Test execution arrives in Phase 2.</p>
+          <Button size="lg" onClick={() => nav(s.project_status.length === 1 ? `/projects/${s.project_status[0]!.id}` : '/projects')}>
+            <Play className="h-4 w-4" /> Run a QA Check</Button>
+          <p className="mt-1 text-xs text-muted-foreground">Pick a project environment to test.</p>
         </div>
       </div>
 

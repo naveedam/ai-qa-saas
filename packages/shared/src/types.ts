@@ -34,7 +34,7 @@ export type ProjectRow = Tenant & {
 }
 export type ProjectEnvironmentRow = Tenant & {
   project_id: string; kind: EnvironmentKind; base_url: string; is_primary: boolean;
-  verified_at: Ts | null; verification_token: string;
+  verified_at: Ts | null; verification_token: string; verification_requested_at: Ts | null; verification_error: string | null;
 }
 export type IntegrationRow = Tenant & {
   project_id: string | null; provider: string; status: string; external_account: string | null;
@@ -49,12 +49,14 @@ export type TestSuiteRow = Tenant & { project_id: string; name: string; descript
 export type TestCaseRow = Tenant & {
   project_id: string; suite_id: string | null; page_id: string | null; title: string; description: string | null;
   steps: Json; expected_outcome: string; enabled: boolean; source: 'ai' | 'custom'; custom_instructions: string | null;
+  severity: DefectSeverity; generator_key: string | null;
 }
 export type TestRunRow = Tenant & {
   project_id: string; environment_id: string | null; suite_id: string | null;
   kind: 'discovery' | 'manual' | 'full' | 'verification'; status: RunStatus; browser: string;
   requested_by: string | null; started_at: Ts | null; finished_at: Ts | null; total_tests: number;
   passed_count: number; failed_count: number; blocked_count: number; error_message: string | null;
+  heartbeat_at: Ts | null; attempts: number; summary: Json;
 }
 export type TestResultRow = Tenant & {
   test_run_id: string; test_case_id: string; status: TestStatus; duration_ms: number | null;
@@ -134,6 +136,11 @@ export type Database = {
         Returns: string;
       };
       dashboard_stats: { Args: { p_org: string }; Returns: DashboardStats };
+      request_run: { Args: { p_environment: string; p_kind?: 'discovery' | 'full' }; Returns: string };
+      cancel_run: { Args: { p_run: string }; Returns: undefined };
+      request_environment_verification: { Args: { p_environment: string }; Returns: undefined };
+      claim_next_run: { Args: Record<string, never>; Returns: TestRunRow[] };
+      claim_next_verification: { Args: Record<string, never>; Returns: ProjectEnvironmentRow[] };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

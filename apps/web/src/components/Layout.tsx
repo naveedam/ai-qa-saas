@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { FolderKanban, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, X } from 'lucide-react';
+import { Bug, FolderKanban, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, X } from 'lucide-react';
 import { useAuth, useOrg } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
@@ -9,6 +9,7 @@ import { Spinner } from './ui';
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/defects', label: 'Defects', icon: Bug },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 

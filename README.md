@@ -9,12 +9,12 @@ Tool-agnostic QA platform for small agencies: **Detect** defects with real brows
 | Area | State |
 |---|---|
 | **Phase 1 — Foundation** | **Working.** Auth (register, login, logout, password reset), onboarding and agency workspace, agency/profile settings, client projects with multiple environments, dashboard, plan/quota config, multi-tenant schema with RLS (tested). |
-| Phase 2 — Detection | Planned: isolated Playwright worker, SSRF guard, discovery, test generation/execution, evidence, defects UI. |
+| **Phase 2 — Detection** | **Working.** Playwright worker with SSRF guard + DNS pinning, page discovery, test generation (built-in checks + optional AI), step interpreter, flaky-test retry, screenshots/console/network evidence, de-duplicated defects, defects triage UI, live run progress, production domain-ownership verification, monthly run quota. |
 | Phase 3 — Fix | Planned: GitHub App, root-cause analysis, approval-gated PRs. |
 | Phase 4 — Verify | Planned: regression verification, QA reports (PDF, share links). |
 | Phase 5 — SaaS | Planned: Stripe, usage metering, quota enforcement for runs, deployment hardening. |
 
-The **full database schema** (all 20 tables, enums, RLS, the "verified only after a passing verification run" guard, the project-quota trigger) already exists so later phases need no rework. UI exists only for what works today: the "Run a QA Check" button is intentionally disabled until Phase 2. No sample data is seeded.
+The **full database schema** (all 20 tables, enums, RLS, the "verified only after a passing verification run" guard, the project-quota trigger) already exists so later phases need no rework. No sample data is seeded.
 
 ## Stack
 
@@ -34,12 +34,16 @@ Apply the migrations (in order) in the Supabase SQL editor, or with the Supabase
 1. `supabase/migrations/20260101000000_core_schema.sql`
 2. `supabase/migrations/20260101000100_rls_and_rpc.sql`
 3. `supabase/migrations/20260101000200_grants.sql` (explicit table privileges; required, Supabase projects do not always auto-grant)
+4. `supabase/migrations/20260201000000_phase2_detection.sql` (run requests, worker queue, domain verification)
 
 In Supabase → Authentication → URL Configuration, set the Site URL (e.g. `http://localhost:5173`) and add `<site>/reset-password` to redirect URLs. For quick local testing you may disable "Confirm email".
 
 ```bash
 npm run dev          # http://localhost:5173
 ```
+
+To run tests you also need the worker (`apps/worker`): copy `apps/worker/.env.example` to `apps/worker/.env`, fill it, then
+`npx -w @qa/worker playwright install chromium && npm run worker`. Deployment: `docs/deployment.md`.
 
 ## Checks
 
@@ -53,13 +57,14 @@ npm run typecheck && npm run lint && npm test && npm run build
 psql "$DATABASE_URL" -f supabase/tests/mock_auth.sql          # fake auth schema, run once on an empty DB
 for f in supabase/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_isolation.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase2_runs.sql
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every push.
 
 ## Plans & quotas
 
-Limits live in the `plans` table (`quotas` jsonb), not in code. Edit them with SQL. Free: 1 project / 10 runs; Agency Starter $19: 3 / 50; Agency Plus $49 (hidden until launch): 10 / 200. The project limit is enforced by a database trigger today; run quotas are enforced in Phase 2/5 when runs exist. Usage is metered through `usage_events`.
+Limits live in the `plans` table (`quotas` jsonb), not in code. Edit them with SQL. Free: 1 project / 10 runs; Agency Starter $19: 3 / 50; Agency Plus $49 (hidden until launch): 10 / 200. The project limit is enforced by a database trigger today; the monthly run limit is enforced by `request_run()`. Usage is metered through `usage_events`.
 
 ## Deploy (frontend)
 

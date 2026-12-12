@@ -8,5 +8,24 @@
 ## Database (Supabase)
 Apply migrations in `supabase/migrations` in filename order. Never run `mock_auth.sql` on Supabase.
 
-## API and worker (Phase 2+)
-Deploy separately from Vercel (Fly.io, Railway or a small VPS; worker needs about 2 GB RAM). The worker must run in a network that blocks private/metadata ranges at the firewall level.
+## Worker (Phase 2)
+The worker runs the browser tests. Deploy it separately from Vercel (Fly.io, Railway, Render or a small VPS with about 2 GB RAM).
+
+1. Apply `supabase/migrations/20260201000000_phase2_detection.sql`.
+2. Build the image from the repo root: `docker build -f apps/worker/Dockerfile -t qa-pilot-worker .`
+   (On Railway/Render: point the service at the repo and set the Dockerfile path to `apps/worker/Dockerfile`.)
+3. Set env vars (see `apps/worker/.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optionally `ANTHROPIC_API_KEY`.
+   The service-role key goes **only** to the worker, never to Vercel.
+4. Run one instance to start. To scale, run more instances: runs are claimed with `FOR UPDATE SKIP LOCKED`, so no job runs twice.
+
+Without `ANTHROPIC_API_KEY` the worker still generates and runs the built-in checks (page loads, JS errors, failing requests,
+broken links, broken images, required-field validation). With a key it adds AI-written functional tests.
+
+### Network hardening (required before opening to customers)
+The worker already resolves every hostname, refuses private/loopback/link-local/metadata/CGNAT addresses and connects
+to the exact IP it checked (DNS pinning), and blocks WebSockets and service workers. Also block egress to
+`10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, 127.0.0.0/8, fc00::/7, fe80::/10` at the
+platform/firewall level, so a bug in application code can't reach internal services.
+
+### Local development against a localhost site
+`ALLOW_PRIVATE_NETWORKS=true npm run worker`. Development only: this turns the SSRF guard off.

@@ -19,6 +19,26 @@ Supabase Postgres + Auth + Storage  ◄──── apps/api (Phase 2+, service 
 - **LLM:** provider abstraction with zod-validated JSON output (Phase 2/3).
 - **Shared package:** `packages/shared` holds DB types, zod schemas and constants used by web and later api/worker.
 
-## Phase 2 plan (next)
+## Phase 2 — Detection (implemented)
 
-Worker with an egress firewall/proxy blocking private, loopback, link-local and metadata ranges; DNS-resolve-then-pin plus per-request route interception; domain-ownership verification for production URLs; hard caps on pages, steps, trace size, memory and wall time; secrets redacted from logs and traces.
+```
+Browser ──rpc request_run()──► Postgres: quota + ownership check, test_runs row 'queued', usage_events row
+                                   ▲
+apps/worker ──rpc claim_next_run() (SKIP LOCKED) ─┘
+   ├─ discover: same-origin crawl (read-only; never submits forms), page records + screenshots
+   ├─ generate: deterministic baseline checks + optional LLM tests (zod-validated step lists)
+   ├─ execute: fixed step interpreter, fresh browser context per test, failure re-run once
+   └─ record: test_results, evidence in Storage (artifacts/<org>/runs/<run>/…), de-duplicated defects
+```
+
+- **Queue:** a Postgres-backed queue via `claim_next_run()` instead of pg-boss — no extra dependency, the same
+  guarantees for one-job-at-a-time workers, and stale runs (no heartbeat for 15 min) are failed automatically.
+- **No separate API yet:** runs are requested through the `request_run()` security-definer RPC, which enforces the
+  plan's monthly run quota, one active run per project, and ownership verification for production URLs.
+  The worker therefore holds the service-role key (it was planned to hold none). Next step if needed: split the
+  browser executor (`interpreter.ts`, `discover.ts`, which have no DB access) into its own container.
+- **Defects:** a test that fails twice in fresh contexts creates a *confirmed* defect; fail-then-pass is recorded as
+  `inconclusive` (flaky) and creates none. One open defect per test case — later failures update its evidence.
+- **Domain verification:** `/.well-known/qa-pilot-verification.txt` or a `<meta name="qa-pilot-verification">` tag.
+  Browser sessions cannot set `verified_at` (DB trigger); changing an environment URL resets verification.
+- **SSRF:** see `docs/deployment.md` → Network hardening.

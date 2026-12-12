@@ -3,13 +3,17 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @qa/web",
     "build": "npm run build -w @qa/web",
-    "typecheck": "npm run typecheck -w @qa/shared && npm run typecheck -w @qa/web",
+    "typecheck": "npm run typecheck -w @qa/shared && npm run typecheck -w @qa/web && npm run typecheck -w @qa/worker",
     "lint": "eslint .",
-    "test": "npm run test -w @qa/shared"
+    "test": "npm run test -w @qa/shared && npm run test -w @qa/worker",
+    "worker": "npm run start -w @qa/worker"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
@@ -19,5 +23,7 @@
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.19.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

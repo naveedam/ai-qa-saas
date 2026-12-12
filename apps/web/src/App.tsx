@@ -10,6 +10,8 @@ import { Projects } from './pages/Projects';
 import { ProjectNew } from './pages/ProjectNew';
 import { ProjectDetail } from './pages/ProjectDetail';
 import { SettingsPage } from './pages/Settings';
+import { RunDetail } from './pages/RunDetail';
+import { Defects } from './pages/Defects';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
@@ -41,6 +43,8 @@ export default function App() {
                   <Route path="/projects" element={<Projects />} />
                   <Route path="/projects/new" element={<ProjectNew />} />
                   <Route path="/projects/:id" element={<ProjectDetail />} />
+                  <Route path="/runs/:id" element={<RunDetail />} />
+                  <Route path="/defects" element={<Defects />} />
                   <Route path="/settings" element={<SettingsPage />} />
                 </Route>
               </Route>

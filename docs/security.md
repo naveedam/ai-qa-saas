@@ -8,9 +8,15 @@ Implemented in Phase 1
 - Audit trail written by server-side triggers; clients cannot insert/update/delete audit or usage rows.
 - Security headers via `vercel.json`. Only the anon key ships to the browser.
 
-Required before Phase 2 goes live (not yet implemented)
-- Authoritative SSRF protection in the worker and network-level egress blocking (in-app checks alone are bypassable by DNS rebinding).
-- Domain-ownership verification before scanning production URLs; rate limits on the API.
+Implemented in Phase 2
+- SSRF guard in the worker: every browser request is resolved, checked against private/loopback/link-local/metadata/CGNAT ranges and connected to the checked IP (DNS pinning); WebSockets and service workers are blocked; ports limited; navigation pinned to the environment origin.
+- Domain-ownership verification for production URLs; browser sessions cannot set verification fields (trigger), URL changes reset it.
+- Secrets in URLs/headers/JWTs are redacted from errors, evidence and defects.
+- Run requests go through `request_run()` (quota, one active run per project); the worker uses the service role, never the browser.
+
+Still required before opening to customers
+- Network-level egress blocking for the worker host (see docs/deployment.md).
+- Credentialed (logged-in) testing with encrypted test-account secrets.
 - Redaction of customer credentials in logs, traces and screenshots.
 - Retention job honouring `organizations.retention_days`.
 - GitHub App with least privilege (Contents: read, Pull requests: write, selected repos only); human approval gate before any branch/PR (already enforced in the schema).
