@@ -25,3 +25,8 @@ export async function uploadArtifact(orgId: string, path: string, body: Buffer, 
   if (error) { console.warn(`artifact upload failed (${key}): ${error.message}`); return null; }
   return key;
 }
+
+/** For writes that return no rows (insert/update/upsert without .select()): only the error matters. */
+export function check(r: { error: { message: string } | null }, what: string): void {
+  if (r.error) throw new Error(`${what}: ${r.error.message}`);
+}

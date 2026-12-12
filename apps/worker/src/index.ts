@@ -31,12 +31,19 @@ async function tick(): Promise<boolean> {
 
 console.log(`QA Pilot worker started${config.runOnce ? ' (run-once mode)' : ''}`);
 let idleSince = Date.now();
+let consecutiveErrors = 0;
+let exitCode = 0;
 while (!stopping) {
   let didWork = false;
-  try { didWork = await tick(); } catch (e) { console.error(e instanceof Error ? e.message : e); }
+  try { didWork = await tick(); consecutiveErrors = 0; } catch (e) {
+    consecutiveErrors++;
+    console.error(e instanceof Error ? e.message : e);
+    // In run-once mode a broken connection must fail the job visibly (red), not exit as "queue empty".
+    if (config.runOnce && consecutiveErrors >= 5) { console.error('Cannot reach the queue. Check SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY and Node 22+.'); exitCode = 1; break; }
+  }
   if (didWork) { idleSince = Date.now(); continue; }
   if (config.runOnce && Date.now() - idleSince >= config.idleExitMs) { console.log('Queue empty, exiting'); break; }
   await new Promise((res) => setTimeout(res, config.pollIntervalMs));
 }
 await closeBrowser();
-process.exit(0);
+process.exit(exitCode);

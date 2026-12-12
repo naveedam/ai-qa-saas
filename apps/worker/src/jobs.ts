@@ -1,6 +1,6 @@
 import { stepsSchema, type DefectSeverity, type ProjectEnvironmentRow, type TestCaseRow, type TestRunRow, type TestStatus } from '@qa/shared';
 import { config } from './config';
-import { db, must, uploadArtifact } from './db';
+import { check, db, must, uploadArtifact } from './db';
 import { discover, type DiscoveredPage } from './discover';
 import { aiTests, baselineTests, type PlannedTest } from './generate';
 import { executeTest, type StepOutcome } from './interpreter';
@@ -20,7 +20,8 @@ export async function processRun(run: TestRunRow): Promise<void> {
   try {
     if (!run.environment_id) throw new Error('Run has no environment');
     const env = must(await db().from('project_environments').select('*').eq('id', run.environment_id).single(), 'load environment');
-    if (env.kind === 'production' && !env.verified_at) throw new Error('Production environment is not verified');
+    const ok = await db().rpc('environment_origin_verified', { p_org: env.organization_id, p_url: env.base_url });
+    if (!ok.data) throw new Error('Environment ownership is not verified');
 
     const work = (async () => {
       let tests = await loadTests(run.project_id);
@@ -71,7 +72,7 @@ async function savePages(run: TestRunRow, env: ProjectEnvironmentRow, pages: Dis
       links: p.links, forms: p.forms, elements: p.elements,
     });
   }
-  must(await db().from('application_pages').insert(rows), 'save pages');
+  check(await db().from('application_pages').insert(rows), 'save pages');
   await db().from('usage_events').insert({ organization_id: run.organization_id, project_id: run.project_id, kind: 'discovery', quantity: 1, metadata: { run_id: run.id, pages: pages.length } });
 }
 
@@ -101,7 +102,7 @@ async function saveTests(run: TestRunRow, pages: DiscoveredPage[], env: ProjectE
   }));
   // Regeneration updates the definition of existing generated tests but keeps the user's enabled/disabled choice.
   for (let i = 0; i < rows.length; i += 100) {
-    must(await db().from('test_cases').upsert(rows.slice(i, i + 100), { onConflict: 'project_id,generator_key', ignoreDuplicates: false }), 'save tests');
+    check(await db().from('test_cases').upsert(rows.slice(i, i + 100), { onConflict: 'project_id,generator_key', ignoreDuplicates: false }), 'save tests');
   }
 }
 
@@ -172,7 +173,7 @@ async function recordDefect(run: TestRunRow, env: ProjectEnvironmentRow, t: Test
     return false;
   }
   const severity = (o.failedAction && SEVERITY_BY_ACTION[o.failedAction]) || t.severity;
-  must(await db().from('defects').insert({
+  check(await db().from('defects').insert({
     organization_id: run.organization_id, project_id: run.project_id, test_case_id: t.id, test_result_id: resultId,
     title: t.title,
     description: `${t.expected_outcome}\n\nObserved: ${o.error ?? 'test failed'}`,

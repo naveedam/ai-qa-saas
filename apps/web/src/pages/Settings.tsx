@@ -41,7 +41,7 @@ function AgencyCard() {
         <Field label="Technologies"><ChipSelect options={TECHNOLOGIES} value={tech} onChange={setTech} /></Field>
         <Field label="AI coding tools"><ChipSelect options={AI_TOOLS} value={tools} onChange={setTools} /></Field>
         <Field label="Active client projects"><Input type="number" min={0} value={active} onChange={(e) => setActive(Number(e.target.value))} /></Field>
-        <Field label="Data retention (days)" hint="Execution artifacts older than this will be purged once background jobs ship (Phase 2).">
+        <Field label="Data retention (days)" hint="Screenshots and run evidence older than this will be deleted automatically (retention job coming soon).">
           <Input type="number" min={7} max={730} value={retention} onChange={(e) => setRetention(Number(e.target.value))} />
         </Field>
         <Notice m={msg} />

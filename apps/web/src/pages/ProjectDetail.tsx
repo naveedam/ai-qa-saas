@@ -85,7 +85,11 @@ export function ProjectDetail() {
   });
 
   if (q.isLoading) return <Spinner />;
-  const active = Boolean(q.data?.runs.some((r) => r.status === 'queued' || r.status === 'running'));
+  const activeRun = q.data?.runs.find((r) => r.status === 'queued' || r.status === 'running');
+  const active = Boolean(activeRun);
+  const origin = (u: string) => { try { return new URL(u).origin; } catch { return u; } };
+  const verifiedOrigins = new Set((q.data?.envs ?? []).filter((x) => x.verified_at).map((x) => origin(x.base_url)));
+  const verifiedOrigin = (u: string) => verifiedOrigins.has(origin(u));
   const p = q.data?.project;
   if (!p) return <Alert>Project not found.</Alert>;
 
@@ -130,16 +134,24 @@ export function ProjectDetail() {
       <Card>
         <CardHeader title="Environments" description="Each environment is a separate URL that can be tested independently." />
         {runError && <div className="px-5 pt-4"><Alert>{runError}</Alert></div>}
+        {activeRun && (
+          <div className="px-5 pt-4">
+            <Alert tone="neutral">
+              A {activeRun.kind === 'discovery' ? 'discovery' : 'QA check'} is {activeRun.status}. New runs can start when it finishes.{' '}
+              <Link className="font-medium underline" to={`/runs/${activeRun.id}`}>View run</Link>
+            </Alert>
+          </div>
+        )}
         {q.data?.envs.length ? (
           <ul className="divide-y divide-border">
             {q.data.envs.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <Badge tone={e.kind === 'production' ? 'warning' : 'primary'}>{e.kind}</Badge>
                 <span className="min-w-0 flex-1 truncate text-sm">{e.base_url}</span>
-                <Badge tone={e.verified_at ? 'success' : 'neutral'}>{e.verified_at ? 'Ownership verified' : 'Unverified'}</Badge>
+                <Badge tone={verifiedOrigin(e.base_url) ? 'success' : 'neutral'}>{verifiedOrigin(e.base_url) ? 'Ownership verified' : 'Unverified'}</Badge>
                 {canWrite && (
                   <div className="flex gap-2">
-                    {e.kind === 'production' && !e.verified_at
+                    {!verifiedOrigin(e.base_url)
                       ? <Button size="sm" variant="outline" onClick={() => setVerifyOpen(verifyOpen === e.id ? null : e.id)}><ShieldCheck className="h-4 w-4" />Verify</Button>
                       : <>
                         <Button size="sm" variant="outline" disabled={startRun.isPending || active} title="Crawl the site and (re)generate tests" onClick={() => startRun.mutate({ env: e.id, kind: 'discovery' })}><Radar className="h-4 w-4" />Discover</Button>
@@ -161,7 +173,7 @@ export function ProjectDetail() {
               <Button onClick={() => addEnv.mutate()} disabled={addEnv.isPending}>Add</Button>
             </div>
             {envError && <div className="mt-3"><Alert>{envError}</Alert></div>}
-            <p className="mt-3 text-xs text-muted-foreground">Production URLs need domain-ownership verification before they can be scanned. Development and staging URLs can be tested right away.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Every URL needs one-time ownership verification before it can be scanned. Verifying one environment covers all environments on the same domain.</p>
           </div>
         )}
       </Card>

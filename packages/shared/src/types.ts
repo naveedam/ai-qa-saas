@@ -137,6 +137,7 @@ export type Database = {
       };
       dashboard_stats: { Args: { p_org: string }; Returns: DashboardStats };
       request_run: { Args: { p_environment: string; p_kind?: 'discovery' | 'full' }; Returns: string };
+      environment_origin_verified: { Args: { p_org: string; p_url: string }; Returns: boolean };
       cancel_run: { Args: { p_run: string }; Returns: undefined };
       request_environment_verification: { Args: { p_environment: string }; Returns: undefined };
       claim_next_run: { Args: Record<string, never>; Returns: TestRunRow[] };

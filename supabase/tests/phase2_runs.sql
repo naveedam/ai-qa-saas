@@ -46,9 +46,17 @@ begin
   select verification_requested_at into ts from project_environments where id = prod;
   assert ts is not null, 'verification request not recorded';
 
-  -- Staging runs are allowed; only one active run per project.
+  -- A 'staging' label does not bypass verification.
   insert into project_environments (organization_id, project_id, kind, base_url)
     values (org, proj, 'staging', 'https://staging.example.com') returning id into staging;
+  begin
+    perform request_run(staging, 'discovery');
+    assert false, 'unverified staging run allowed';
+  exception when sqlstate 'P0001' then null; end;
+  -- Verification (done by the worker) on one environment covers all environments on that origin.
+  reset role;
+  update project_environments set verified_at = now() where id = staging;
+  set local role authenticated;
   run := request_run(staging, 'discovery');
   assert run is not null, 'run not created';
   select count(*) into n from usage_events where organization_id = org and kind = 'test_run';
