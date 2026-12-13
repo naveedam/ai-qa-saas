@@ -32,3 +32,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+                  GITHUB_APP_ID: ${{ secrets.QA_GITHUB_APP_ID }}
+                  GITHUB_APP_PRIVATE_KEY: ${{ secrets.QA_GITHUB_APP_PRIVATE_KEY }}
+                  GITHUB_APP_CLIENT_ID: ${{ secrets.QA_GITHUB_APP_CLIENT_ID }}
+                  GITHUB_APP_CLIENT_SECRET: ${{ secrets.QA_GITHUB_APP_CLIENT_SECRET }}
