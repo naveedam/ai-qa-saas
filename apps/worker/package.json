@@ -12,6 +12,7 @@
   "dependencies": {
     "@qa/shared": "*",
     "@supabase/supabase-js": "^2.47.10",
+    "diff": "^8.0.4",
     "ipaddr.js": "^2.2.0",
     "playwright": "^1.49.1",
     "tsx": "^4.19.2",

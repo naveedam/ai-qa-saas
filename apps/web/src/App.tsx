@@ -12,6 +12,7 @@ import { ProjectDetail } from './pages/ProjectDetail';
 import { SettingsPage } from './pages/Settings';
 import { RunDetail } from './pages/RunDetail';
 import { Defects } from './pages/Defects';
+import { GitHubCallback } from './components/GitHub';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
@@ -45,6 +46,7 @@ export default function App() {
                   <Route path="/projects/:id" element={<ProjectDetail />} />
                   <Route path="/runs/:id" element={<RunDetail />} />
                   <Route path="/defects" element={<Defects />} />
+                  <Route path="/github/callback" element={<GitHubCallback />} />
                   <Route path="/settings" element={<SettingsPage />} />
                 </Route>
               </Route>

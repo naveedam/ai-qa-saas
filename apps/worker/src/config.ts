@@ -25,6 +25,13 @@ export const config = {
     runTimeoutMs: num('RUN_TIMEOUT_MS', 15 * 60_000),
     maxResponseBytes: num('MAX_RESPONSE_BYTES', 15 * 1024 * 1024),
   },
+  github: {
+    appId: process.env.GITHUB_APP_ID ?? '',
+    /** PEM. GitHub secrets keep newlines; a single-line value with literal \n also works. */
+    privateKey: process.env.GITHUB_APP_PRIVATE_KEY ?? '',
+    clientId: process.env.GITHUB_APP_CLIENT_ID ?? '',
+    clientSecret: process.env.GITHUB_APP_CLIENT_SECRET ?? '',
+  },
   llm: {
     /** Optional. 'anthropic' or 'gemini'. Defaults to whichever key is set (Anthropic first). No key = built-in checks only. */
     provider: (process.env.LLM_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.GEMINI_API_KEY ? 'gemini' : 'none')) as 'anthropic' | 'gemini' | 'none',

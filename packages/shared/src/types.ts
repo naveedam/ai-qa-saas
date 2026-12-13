@@ -71,10 +71,18 @@ export type DefectRow = Tenant & {
 }
 export type RemediationSuggestionRow = Tenant & {
   defect_id: string; explanation: string; suspected_files: Json; model: string | null; prompt_version: string | null;
+  repo: string | null; base_sha: string | null; confidence: 'high' | 'medium' | 'low' | null;
 }
 export type RemediationChangeRow = Tenant & {
   suggestion_id: string; diff: string; status: 'proposed' | 'approved' | 'submitted' | 'rejected';
   branch_name: string | null; pr_url: string | null; approved_by: string | null; approved_at: Ts | null;
+  edits: Json; rejected_by: string | null; error_message: string | null;
+}
+export type JobRow = {
+  id: string; organization_id: string; kind: 'github_link' | 'analyze_defect' | 'open_pr' | 'verify_fix';
+  status: 'queued' | 'running' | 'completed' | 'failed'; subject_id: string | null; payload: Json;
+  error_message: string | null; requested_by: string | null; attempts: number;
+  created_at: Ts; started_at: Ts | null; finished_at: Ts | null;
 }
 export type VerificationRunRow = Tenant & {
   defect_id: string; change_id: string | null; test_run_id: string | null; before_result_id: string | null;
@@ -124,6 +132,7 @@ export type Database = {
       defects: Tbl<DefectRow, 'organization_id' | 'project_id' | 'title'>;
       remediation_suggestions: Tbl<RemediationSuggestionRow, 'organization_id' | 'defect_id' | 'explanation'>;
       remediation_changes: Tbl<RemediationChangeRow, 'organization_id' | 'suggestion_id' | 'diff'>;
+      jobs: Tbl<JobRow, 'organization_id' | 'kind'>;
       verification_runs: Tbl<VerificationRunRow, 'organization_id' | 'defect_id' | 'outcome'>;
       reports: Tbl<ReportRow, 'organization_id' | 'project_id' | 'title'>;
       usage_events: Tbl<UsageEventRow, 'organization_id' | 'kind'>;
@@ -140,6 +149,12 @@ export type Database = {
       environment_origin_verified: { Args: { p_org: string; p_url: string }; Returns: boolean };
       cancel_run: { Args: { p_run: string }; Returns: undefined };
       request_environment_verification: { Args: { p_environment: string }; Returns: undefined };
+      claim_next_job: { Args: Record<string, never>; Returns: JobRow[] };
+      request_github_link: { Args: { p_org: string; p_installation_id: number; p_code: string }; Returns: string };
+      request_fix: { Args: { p_defect: string }; Returns: string };
+      decide_change: { Args: { p_change: string; p_approve: boolean }; Returns: string | null };
+      request_fix_verification: { Args: { p_defect: string }; Returns: string };
+      plan_allows: { Args: { p_org: string; p_feature: string }; Returns: boolean };
       claim_next_run: { Args: Record<string, never>; Returns: TestRunRow[] };
       claim_next_verification: { Args: Record<string, never>; Returns: ProjectEnvironmentRow[] };
     };

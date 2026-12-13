@@ -2,6 +2,7 @@ import { config } from './config';
 import { db } from './db';
 import { closeBrowser } from './browser';
 import { processRun, processVerification } from './jobs';
+import { processJob } from './remediate';
 
 if (config.quietLogs) {
   const scrub = (a: unknown) => (typeof a === 'string' ? a.replace(/https?:\/\/[^\s)'"]+/g, '[url]') : a);
@@ -22,11 +23,15 @@ async function tick(): Promise<boolean> {
   if (v.error) throw new Error(`claim_next_verification: ${v.error.message}`);
   for (const env of v.data ?? []) await processVerification(env);
 
+  const j = await db().rpc('claim_next_job');
+  if (j.error) throw new Error(`claim_next_job: ${j.error.message}`);
+  for (const job of j.data ?? []) await processJob(job);
+
   const r = await db().rpc('claim_next_run');
   if (r.error) throw new Error(`claim_next_run: ${r.error.message}`);
   const run = r.data?.[0];
   if (run) await processRun(run);
-  return Boolean(run || v.data?.length);
+  return Boolean(run || v.data?.length || j.data?.length);
 }
 
 console.log(`QA Pilot worker started${config.runOnce ? ' (run-once mode)' : ''}`);

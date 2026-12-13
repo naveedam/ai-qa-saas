@@ -42,3 +42,17 @@ apps/worker ──rpc claim_next_run() (SKIP LOCKED) ─┘
 - **Domain verification:** `/.well-known/qa-pilot-verification.txt` or a `<meta name="qa-pilot-verification">` tag.
   Browser sessions cannot set `verified_at` (DB trigger); changing an environment URL resets verification.
 - **SSRF:** see `docs/deployment.md` → Network hardening.
+
+## Phase 3 — Remediation (implemented)
+```
+Defect ─request_fix()──► jobs(analyze_defect) ─worker─► repo tree → AI picks ≤6 files → AI root cause + search/replace edits
+                                                       → edits must match current code exactly → unified diff stored (proposed)
+Owner/admin ─decide_change(approve)──► jobs(open_pr) ─worker─► re-checks files unchanged → branch qa-pilot/fix-… → pull request
+After merge+deploy ─request_fix_verification()──► jobs(verify_fix) ─worker─► re-runs the failing test → verified | reopened
+```
+- The browser never writes integrations; the GitHub link is confirmed by exchanging the install's one-time OAuth code and
+  checking that user can access the installation. The repo set on a project is re-checked against the installation every time.
+- Protected paths (`.github/`, `.env*`, lockfiles, build output, keys) can never be edited. The approved diff is exactly what is
+  committed; if a touched file changed since, the PR is refused and a new suggestion is needed.
+- Repository content and defect evidence are treated as untrusted data in prompts; the only output is a constrained JSON edit list
+  that a human reviews before anything reaches GitHub.

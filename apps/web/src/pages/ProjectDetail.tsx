@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ProjectEnvironmentRow } from '@qa/shared';
+import { RepoPicker } from '../components/GitHub';
 import { ENVIRONMENT_KINDS, environmentSchema, type EnvironmentKind } from '@qa/shared';
 import { ArrowLeft, Play, Radar, ShieldCheck, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Select, Spinner } from '../components/ui';
@@ -120,6 +121,7 @@ export function ProjectDetail() {
                 Owner: {p.owner_id === session?.user.id ? 'you' : q.data?.owner?.full_name ?? q.data?.owner?.email ?? 'unassigned'} · created {formatDate(p.created_at)}
               </span>
             </div>
+            <div className="mt-3"><RepoPicker projectId={p.id} value={p.github_repo} canWrite={canWrite} /></div>
           </div>
           <div className="flex gap-2">
             {canWrite && <Button variant="outline" onClick={() => setEditing(true)}>Edit</Button>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AI_TOOLS, TEAM_SIZES, TECHNOLOGIES, formatPrice, onboardingSchema, passwordSchema } from '@qa/shared';
+import { GitHubCard } from '../components/GitHub';
 import { Alert, Badge, Button, Card, CardHeader, ChipSelect, Field, Input, Select, Spinner } from '../components/ui';
 import { useCurrent, useOrg } from '../lib/auth';
 import { usePlan } from '../lib/queries';
@@ -119,7 +120,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-semibold">Settings</h1>
       <div className="grid gap-6 lg:grid-cols-2">
         <AgencyCard />
-        <div className="space-y-6"><ProfileCard /><PlanCard /></div>
+        <div className="space-y-6"><ProfileCard /><GitHubCard /><PlanCard /></div>
       </div>
     </div>
   );

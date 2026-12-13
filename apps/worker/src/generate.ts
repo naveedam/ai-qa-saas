@@ -95,7 +95,7 @@ export async function aiTests(pages: DiscoveredPage[], instructions?: string): P
 }
 
 /** Provider abstraction: returns the model's text reply. Output is always zod-validated by the caller. */
-async function complete(system: string, user: string): Promise<string> {
+export async function complete(system: string, user: string): Promise<string> {
   if (config.llm.provider === 'gemini') {
     if (!config.llm.geminiApiKey) throw new Error('GEMINI_API_KEY is not set');
     const model = config.llm.model || 'gemini-2.5-flash';
@@ -105,7 +105,7 @@ async function complete(system: string, user: string): Promise<string> {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8000 },
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 16000 },
       }),
     });
     if (!res.ok) throw new Error(`Gemini request failed: HTTP ${res.status}`);
@@ -116,7 +116,7 @@ async function complete(system: string, user: string): Promise<string> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': config.llm.anthropicApiKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: config.llm.model || 'claude-sonnet-5-5', max_tokens: 8000, system, messages: [{ role: 'user', content: user }] }),
+    body: JSON.stringify({ model: config.llm.model || 'claude-sonnet-5-5', max_tokens: 16000, system, messages: [{ role: 'user', content: user }] }),
   });
   if (!res.ok) throw new Error(`Anthropic request failed: HTTP ${res.status}`);
   const body = (await res.json()) as { content?: Array<{ type: string; text?: string }> };

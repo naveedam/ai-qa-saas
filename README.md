@@ -10,7 +10,7 @@ Tool-agnostic QA platform for small agencies: **Detect** defects with real brows
 |---|---|
 | **Phase 1 — Foundation** | **Working.** Auth (register, login, logout, password reset), onboarding and agency workspace, agency/profile settings, client projects with multiple environments, dashboard, plan/quota config, multi-tenant schema with RLS (tested). |
 | **Phase 2 — Detection** | **Working.** Playwright worker with SSRF guard + DNS pinning, page discovery, test generation (built-in checks + optional AI), step interpreter, flaky-test retry, screenshots/console/network evidence, de-duplicated defects, defects triage UI, live run progress, production domain-ownership verification, monthly run quota. |
-| Phase 3 — Fix | Planned: GitHub App, root-cause analysis, approval-gated PRs. |
+| **Phase 3 — Remediation** | **Built — awaiting first live test.** GitHub App connection (verified via OAuth), per-project repo link, AI root-cause analysis over the repo, minimal search/replace fix validated against the real code, diff review, owner/admin approval gate (enforced in the database), branch + pull request (never merged automatically), re-test after deploy that marks the defect verified or reopened. |
 | Phase 4 — Verify | Planned: regression verification, QA reports (PDF, share links). |
 | Phase 5 — SaaS | Planned: Stripe, usage metering, quota enforcement for runs, deployment hardening. |
 

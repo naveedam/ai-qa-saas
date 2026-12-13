@@ -38,3 +38,20 @@ platform/firewall level, so a bug in application code can't reach internal servi
 
 ### Local development against a localhost site
 `ALLOW_PRIVATE_NETWORKS=true npm run worker`. Development only: this turns the SSRF guard off.
+
+## GitHub App (Phase 3: root cause, fix suggestions, pull requests)
+Create once, all in the browser: GitHub → your profile → Settings → Developer settings → GitHub Apps → New GitHub App.
+- Name: e.g. `QA Pilot` (the URL name GitHub shows becomes `VITE_GITHUB_APP_SLUG`). Homepage URL: your app URL.
+- Callback URL and Setup URL: `https://<your-app>/github/callback`. Tick **Request user authorization (OAuth) during installation**.
+- Webhook: untick **Active** (not used yet).
+- Repository permissions: **Contents: Read and write**, **Pull requests: Read and write**, Metadata: Read-only. Nothing else.
+- Where can it be installed: **Any account** (agencies install it on their own GitHub).
+After creating: note the **App ID** and **Client ID**, generate a **client secret** and a **private key** (.pem download).
+
+Secrets — repo → Settings → Secrets and variables → Actions (names must not start with GITHUB_):
+`QA_GITHUB_APP_ID`, `QA_GITHUB_APP_CLIENT_ID`, `QA_GITHUB_APP_CLIENT_SECRET`, `QA_GITHUB_APP_PRIVATE_KEY` (paste the whole .pem).
+Vercel → Project → Settings → Environment Variables: `VITE_GITHUB_APP_SLUG`, then redeploy.
+Apply `supabase/migrations/20260210000000_phase3_remediation.sql`.
+
+Fix suggestions and fix re-tests are paid-plan features (`fix_suggestions`, `regression_verification`). To test on your own
+workspace before billing exists: `update subscriptions set plan_key = 'agency_starter' where organization_id = '<your org id>';`

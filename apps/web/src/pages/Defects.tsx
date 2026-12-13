@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { DEFECT_SEVERITIES, type DefectRow, type DefectStatus } from '@qa/shared';
 import { Alert, Badge, Card, EmptyState, Select, Spinner } from '../components/ui';
 import { EvidenceList, ReproSteps, Screenshot } from '../components/Evidence';
+import { FixPanel } from '../components/FixPanel';
 import { useCurrent } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { errorMessage, formatDate, severityTone } from '../lib/utils';
@@ -107,6 +108,7 @@ function DefectDetail({ d }: { d: DefectRow }) {
         <EvidenceList title="Console errors" items={ev.console_errors} />
         <EvidenceList title="Failed requests" items={ev.failed_requests} />
         {ev.run_id && <Link className="text-primary hover:underline" to={`/runs/${ev.run_id}`}>Open the run that found this →</Link>}
+        <FixPanel d={d} />
       </div>
       {d.screenshot_path && <Screenshot path={d.screenshot_path} alt={`Screenshot: ${d.title}`} />}
     </div>
